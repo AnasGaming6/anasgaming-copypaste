@@ -12,6 +12,16 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
         body { background-color: #0e070b; color: #dedef1; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; overflow-x: hidden; }
 
+        /* شاشة التحميل الاحترافية */
+        .loading-overlay { position: fixed; inset: 0; background: rgba(14, 7, 11, 0.94); backdrop-filter: blur(8px); display: none; flex-direction: column; justify-content: center; align-items: center; gap: 18px; z-index: 2000; text-align: center; padding: 20px; }
+        .loading-overlay.active { display: flex; }
+        .gradient-spinner { width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.2) 120deg, #ffffff 360deg); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); animation: spinGradient 0.85s linear infinite; }
+        @keyframes spinGradient {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .loading-text { color: #f0f6fc; font-size: 16px; font-weight: 700; min-height: 26px; letter-spacing: 0.2px; }
+
         /* تأثير الانتقال بسوج الموج الخفيف */
         .card { background: #1d1117; border: 1px solid #30363d; padding: 30px; border-radius: 28px; box-shadow: 0 12px 35px rgba(0,0,0,0.8); width: 100%; max-width: 880px; position: relative; display: none; animation: waveTransition 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
         .card.active { display: block; }
@@ -61,7 +71,7 @@
 
         .btn:disabled, .btn.disabled { background: #30363d !important; color: #8b949e !important; cursor: not-allowed !important; transform: none !important; box-shadow: none !important; opacity: 0.5; pointer-events: none; }
 
-        .btn.clear-btn { background: #da3633; box-shadow: 0 4px 14px rgba(218,54,53,0.3); max-width: 140px; }
+        .btn.clear-btn { background: #da3633; box-shadow: 0 4px 14px rgba(218,54,53,0.3); max-width: 170px; }
         .btn.clear-btn:hover { background: #e5484d; transform: scale(1.04); box-shadow: 0 6px 18px rgba(218,54,53,0.45); }
 
         .password-wall { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; gap: 20px; }
@@ -70,8 +80,9 @@
         .password-wall input { background: #161b22; border: 1px solid #30363d; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 18px; text-align: center; letter-spacing: 5px; outline: none; width: 220px; }
         .password-wall input:focus { border-color: #58a6ff; }
 
-        .code-view-container { background: #161b22; border-radius: 12px; border: 1px solid #30363d; max-height: 480px; overflow-y: auto; margin-bottom: 140px; text-align: left; direction: ltr; }
-        pre[class*="language-"] { margin: 0 !important; background: #161b22 !important; padding: 20px !important; font-size: 14px !important; }
+        .code-view-container { background: #161b22; border-radius: 12px; border: 1px solid #30363d; min-height: 220px; max-height: 520px; overflow: auto; margin-bottom: 140px; text-align: left; direction: ltr; width: 100%; display: block; }
+        pre[class*="language-"] { margin: 0 !important; background: #161b22 !important; padding: 20px !important; font-size: 14px !important; white-space: pre; tab-size: 4; min-height: 218px; display: block; }
+        #codeDisplay { display: block; font-family: 'Consolas', monospace; }
 
         .fixed-copy-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(13, 17, 23, 0.95); backdrop-filter: blur(12px); border-top: 1px solid #30363d; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; box-shadow: 0 -6px 25px rgba(0,0,0,0.6); z-index: 1000; }
 
@@ -91,6 +102,11 @@
     </style>
 </head>
 <body>
+
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="gradient-spinner"></div>
+        <div id="loadingText" class="loading-text">جاري الإنتظار</div>
+    </div>
 
     <div id="toast" class="toast">تم بنجاح!</div>
 
@@ -119,20 +135,26 @@
 
         <div class="advanced-settings">
             <div class="setting-item">
-                <label for="passInput">حماية بكلمة مرور (من 4 إلى 6 أرقام إنجليزية)</label>
+                <label for="passInput">حماية بكلمة مرور (من 4 إلى 6 أرقام إنجليزية) - (إختياري)</label>
                 <input type="password" id="passInput" maxlength="6" placeholder="مثال: 1234" oninput="validatePasswordInput()">
                 <span id="passwordErrorMsg" class="password-error-msg">كلمة المرور يجب أن تكون بين 4 و 6 أرقام إنجليزية فقط!</span>
             </div>
             <div class="checkbox-group">
                 <label>
-                    <input type="checkbox" id="burnCheck"> تفعيل خيار حرق الصفحة (تدمر بعد أول قراءة)
+                    <input type="checkbox" id="burnCheck"> تفعيل خيار حرق الصفحة (تدمر بعد أول قراءة) - (إختياري)
                 </label>
             </div>
         </div>
 
         <div class="btn-group">
-            <button class="btn clear-btn" onclick="clearText()">مسح النموذج</button>
-            <button class="btn" id="generateBtn" onclick="generatelink()">إنشاء الرابط</button>
+            <button class="btn clear-btn" onclick="clearText()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                مسح النموذج
+            </button>
+            <button class="btn" id="generateBtn" onclick="generatelink()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                إنشاء الرابط
+            </button>
         </div>
     </div>
 
@@ -181,7 +203,7 @@
         </header>
 
         <div class="code-view-container">
-            <pre><code id="codeDisplay" class="language-none">جار تحميل المحتوى...</code></pre>
+            <pre><code id="codeDisplay" class="language-javascript">جار تحميل المحتوى...</code></pre>
         </div>
 
         <div class="fixed-copy-bar">
@@ -202,20 +224,59 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-lua.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
 
     <script>
         // ضع هنا رابط الصورة المرفوعة عندك (مثلاً: "./anas-gaming.jpg" أو رابط مباشر)
         const LOGO_IMAGE_SRC = "anas-gaming.jpg";
 
+        // إعدادات قاعدة البيانات (Firebase Realtime Database) لروابط قصيرة وعداد مشترك
+        const FIREBASE_CONFIG = {
+            databaseURL: "https://anas-copypaste-default-rtdb.firebaseio.com"
+        };
+
         let globalDecodedText = "";
         let securePassHash = "";
+        let currentPasteId = "";
         let failedAttempts = 0;
         let lockUntilTime = 0;
+        let statsTimer = null;
+        let loadingDotTimer = null;
+        let loadingDotStep = 0;
         const actionCooldowns = new Map();
+
+        function startLoadingScreen() {
+            const overlay = document.getElementById('loadingOverlay');
+            const textEl = document.getElementById('loadingText');
+            const frames = [
+                "جاري الإنتظار",
+                "جاري الإنتظار.",
+                "جاري الإنتظار..",
+                "جاري الإنتظار..."
+            ];
+            loadingDotStep = 0;
+            textEl.textContent = frames[0];
+            overlay.classList.add('active');
+
+            if (loadingDotTimer) clearInterval(loadingDotTimer);
+            loadingDotTimer = setInterval(() => {
+                loadingDotStep = (loadingDotStep + 1) % frames.length;
+                textEl.textContent = frames[loadingDotStep];
+            }, 1000);
+        }
+
+        function stopLoadingScreen() {
+            if (loadingDotTimer) {
+                clearInterval(loadingDotTimer);
+                loadingDotTimer = null;
+            }
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
 
         function applyLogoImage() {
             document.querySelectorAll('.logo-img').forEach(img => {
@@ -224,6 +285,59 @@
                     this.style.display = 'none';
                 };
             });
+        }
+
+        function isDatabaseConfigured() {
+            return typeof FIREBASE_CONFIG.databaseURL === "string" &&
+                   FIREBASE_CONFIG.databaseURL.trim().startsWith("https://") &&
+                   !FIREBASE_CONFIG.databaseURL.includes("your-project-id");
+        }
+
+        function getDbBaseUrl() {
+            return FIREBASE_CONFIG.databaseURL.trim().replace(/\/+$/, "");
+        }
+
+        function generateShortId(length = 7) {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+            let id = "";
+            const arr = new Uint32Array(length);
+            if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(arr);
+                for (let i = 0; i < length; i++) {
+                    id += chars[arr[i] % chars.length];
+                }
+                return id;
+            }
+            for (let i = 0; i < length; i++) {
+                id += chars[Math.floor(Math.random() * chars.length)];
+            }
+            return id;
+        }
+
+        async function dbGet(path) {
+            const res = await fetch(`${getDbBaseUrl()}/${path}.json`, { cache: "no-store" });
+            if (!res.ok) throw new Error("DB_READ_FAILED");
+            return await res.json();
+        }
+
+        async function dbPut(path, data) {
+            const res = await fetch(`${getDbBaseUrl()}/${path}.json`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            if (!res.ok) throw new Error("DB_WRITE_FAILED");
+            return await res.json();
+        }
+
+        async function dbPatch(path, data) {
+            const res = await fetch(`${getDbBaseUrl()}/${path}.json`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            if (!res.ok) throw new Error("DB_PATCH_FAILED");
+            return await res.json();
         }
 
         // تنسيق المشاهدات حسب القواعد المطلوبة
@@ -271,7 +385,7 @@
             return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
         }
 
-        // بصمة ذكية للجهاز والبيئة (بدون حسابات) لتقليل تكرار العد عند نفس الزائر حتى لو تغيرت بعض إعدادات الشبكة
+        // بصمة ذكية للجهاز والبيئة (بدون حسابات) لتقليل تكرار العد عند نفس الزائر
         function buildSmartVisitorFingerprint() {
             let canvasSig = "";
             try {
@@ -305,7 +419,6 @@
                 navigator.platform || ""
             ].join("|");
 
-            // تقسيم البصمة لجزء ثابت للجهاز وجزء بيئي (الوقت المحلي + اللغة + الشاشة + الرسم)
             const devicePart = fastHashString(screenInfo + "::" + hwInfo + "::" + canvasSig);
             const envPart = fastHashString(langList + "::" + tzOffset + "::" + screenInfo);
 
@@ -316,56 +429,85 @@
             };
         }
 
-        // العداد يعمل فقط في الصفحات التي ينشئها المستخدمون (?data=...) ولا يزيد بمجرد الخروج والدخول لنفس الزائر
-        function trackUserCreatedPageView(encodedData) {
-            if (!encodedData) {
-                updateViewsUI(0);
-                return;
-            }
-
-            const pageId = fastHashString(encodedData);
-            const viewsStoreKey = "anas_page_views_" + pageId;
-            const visitorsStoreKey = "anas_page_visitors_" + pageId;
-
-            let currentViews = parseInt(localStorage.getItem(viewsStoreKey) || "0", 10);
-            if (isNaN(currentViews) || currentViews < 0) currentViews = 0;
-
-            let knownVisitors = [];
-            try {
-                knownVisitors = JSON.parse(localStorage.getItem(visitorsStoreKey) || "[]");
-                if (!Array.isArray(knownVisitors)) knownVisitors = [];
-            } catch (_) {
-                knownVisitors = [];
-            }
-
-            const fp = buildSmartVisitorFingerprint();
-            const now = Date.now();
+        function isVisitorAlreadyCounted(list, fp, now) {
             const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-
-            // تنظيف السجلات الأقدم من 7 أيام
-            knownVisitors = knownVisitors.filter(item => item && (now - (item.ts || 0)) < sevenDaysMs);
-
-            const alreadyCounted = knownVisitors.some(item =>
+            const validList = Array.isArray(list)
+                ? list.filter(item => item && (now - (item.ts || 0)) < sevenDaysMs)
+                : [];
+            const found = validList.some(item =>
                 item.combinedId === fp.combinedId ||
                 item.deviceId === fp.deviceId ||
                 item.envId === fp.envId
             );
+            return { found, validList };
+        }
 
-            if (!alreadyCounted) {
-                currentViews += 1;
-                knownVisitors.push({
+        // عداد مشاهدات ذكي للصفحات المنشأة (محلي + قاعدة البيانات عند توفرها)
+        async function trackUserCreatedPageView(pageKey, dbViewsValue = null, dbVisitorsList = null) {
+            if (!pageKey) {
+                updateViewsUI(0);
+                return 0;
+            }
+
+            const safeKey = fastHashString(pageKey);
+            const viewsStoreKey = "anas_page_views_" + safeKey;
+            const visitorsStoreKey = "anas_page_visitors_" + safeKey;
+
+            let localViews = parseInt(localStorage.getItem(viewsStoreKey) || "0", 10);
+            if (isNaN(localViews) || localViews < 0) localViews = 0;
+
+            let localVisitors = [];
+            try {
+                localVisitors = JSON.parse(localStorage.getItem(visitorsStoreKey) || "[]");
+            } catch (_) {
+                localVisitors = [];
+            }
+
+            const fp = buildSmartVisitorFingerprint();
+            const now = Date.now();
+
+            const baseViews = (typeof dbViewsValue === "number" && dbViewsValue >= 0)
+                ? Math.max(dbViewsValue, localViews)
+                : localViews;
+
+            const mergedVisitors = Array.isArray(dbVisitorsList)
+                ? [...localVisitors, ...dbVisitorsList]
+                : localVisitors;
+
+            const { found, validList } = isVisitorAlreadyCounted(mergedVisitors, fp, now);
+            let finalViews = baseViews;
+
+            if (!found) {
+                finalViews += 1;
+                validList.push({
                     deviceId: fp.deviceId,
                     envId: fp.envId,
                     combinedId: fp.combinedId,
                     ts: now
                 });
+                const trimmed = validList.slice(-200);
                 try {
-                    localStorage.setItem(viewsStoreKey, String(currentViews));
-                    localStorage.setItem(visitorsStoreKey, JSON.stringify(knownVisitors.slice(-200)));
+                    localStorage.setItem(viewsStoreKey, String(finalViews));
+                    localStorage.setItem(visitorsStoreKey, JSON.stringify(trimmed));
+                } catch (_) {}
+
+                if (currentPasteId && isDatabaseConfigured()) {
+                    try {
+                        await dbPatch(`pastes/${currentPasteId}`, {
+                            views: finalViews,
+                            visitors: trimmed.slice(-100)
+                        });
+                    } catch (_) {}
+                }
+            } else {
+                try {
+                    localStorage.setItem(viewsStoreKey, String(finalViews));
+                    localStorage.setItem(visitorsStoreKey, JSON.stringify(validList.slice(-200)));
                 } catch (_) {}
             }
 
-            updateViewsUI(currentViews);
+            updateViewsUI(finalViews);
+            return finalViews;
         }
 
         // مانع سبام عام للأزرار والأحداث
@@ -389,7 +531,7 @@
                 const ch = input.charCodeAt(i);
                 h1 ^= ch;
                 h1 = Math.imul(h1, 0x01000193);
-                h2 ^= (ch + i * 31);
+                h2 ^= (ch + i * 37);
                 h2 = Math.imul(h2, 0x85ebca6b);
             }
             return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
@@ -422,10 +564,22 @@
             }
         }
 
+        function countLinesFast(str) {
+            if (!str) return 1;
+            let lines = 1;
+            for (let i = 0; i < str.length; i++) {
+                if (str.charCodeAt(i) === 10) lines++;
+            }
+            return lines;
+        }
+
         function updatestats() {
-            const text = document.getElementById('userInput').value;
-            document.getElementById('charCount').textContent = "عدد الحروف: " + text.length;
-            document.getElementById('lineCount').textContent = "عدد الأسطر: " + text.split('\n').length;
+            if (statsTimer) clearTimeout(statsTimer);
+            statsTimer = setTimeout(() => {
+                const text = document.getElementById('userInput').value;
+                document.getElementById('charCount').textContent = "عدد الحروف: " + text.length;
+                document.getElementById('lineCount').textContent = "عدد الأسطر: " + countLinesFast(text);
+            }, 30);
         }
 
         function clearText() {
@@ -484,46 +638,123 @@
             return deobfuscatePayload(encodedStr);
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
+        function markAsBurnedUI() {
+            stopLoadingScreen();
+            document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+            document.getElementById('viewbox').classList.add('active');
+            document.getElementById('codeDisplay').textContent = "⚠️ عذراً، تم حرق هذا الرابط وتدميره نهائياً بعد أول قراءة ولن يعمل مرة أخرى!";
+            document.getElementById('fixedCopyBtn').disabled = true;
+            document.getElementById('fixedCopyBtn').classList.add('disabled');
+            document.getElementById('fixedLinkBtn').disabled = true;
+            document.getElementById('fixedLinkBtn').classList.add('disabled');
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
             applyLogoImage();
 
             const urlParams = new URLSearchParams(window.location.search);
+            const pasteId = urlParams.get('id');
             const encodedData = urlParams.get('data');
 
+            if (pasteId) {
+                currentPasteId = pasteId;
+                startLoadingScreen();
+
+                if (!isDatabaseConfigured()) {
+                    stopLoadingScreen();
+                    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+                    document.getElementById('mainbox').classList.add('active');
+                    showToast("يرجى ضبط رابط قاعدة البيانات FIREBASE_CONFIG أولاً!", true);
+                    return;
+                }
+
+                try {
+                    const record = await dbGet(`pastes/${pasteId}`);
+                    if (!record || typeof record.blob !== "string") {
+                        stopLoadingScreen();
+                        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+                        document.getElementById('mainbox').classList.add('active');
+                        showToast("الرابط غير موجود أو تم حذفه!", true);
+                        return;
+                    }
+
+                    const burn = Boolean(record.burn);
+                    const localBurnKey = "burned_id_" + pasteId;
+
+                    if (burn && (record.burned === true || localStorage.getItem(localBurnKey))) {
+                        await trackUserCreatedPageView("id:" + pasteId, record.views || 0, record.visitors || []);
+                        markAsBurnedUI();
+                        return;
+                    }
+
+                    const decodedJson = safeDecode(record.blob);
+                    if (!decodedJson) {
+                        stopLoadingScreen();
+                        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+                        document.getElementById('mainbox').classList.add('active');
+                        showToast("تعذر فك تشفير المحتوى من قاعدة البيانات!", true);
+                        return;
+                    }
+
+                    const payload = JSON.parse(decodedJson);
+                    globalDecodedText = payload && typeof payload.t === "string" ? payload.t : String(decodedJson);
+                    securePassHash = record.ph || payload.ph || (payload.p ? hashPassword(String(payload.p)) : "");
+
+                    await trackUserCreatedPageView("id:" + pasteId, record.views || 0, record.visitors || []);
+
+                    if (burn) {
+                        localStorage.setItem(localBurnKey, "true");
+                        try {
+                            await dbPatch(`pastes/${pasteId}`, { burned: true });
+                        } catch (_) {}
+                    }
+
+                    if (securePassHash) {
+                        stopLoadingScreen();
+                        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+                        document.getElementById('passwordbox').classList.add('active');
+                    } else {
+                        showContent(globalDecodedText);
+                    }
+                } catch (_) {
+                    stopLoadingScreen();
+                    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+                    document.getElementById('mainbox').classList.add('active');
+                    showToast("تعذر الاتصال بقاعدة البيانات!", true);
+                }
+                return;
+            }
+
             if (encodedData) {
-                trackUserCreatedPageView(encodedData);
+                startLoadingScreen();
+                await trackUserCreatedPageView("data:" + encodedData);
 
                 const decodedJson = safeDecode(encodedData);
                 if (decodedJson) {
                     try {
                         const payload = JSON.parse(decodedJson);
-                        globalDecodedText = typeof payload.t === "string" ? payload.t : "";
+                        globalDecodedText = payload && typeof payload.t === "string" ? payload.t : String(decodedJson);
                         securePassHash = payload.ph || (payload.p ? hashPassword(String(payload.p)) : "");
                         const burn = Boolean(payload.b);
 
                         if (burn) {
                             const burnKey = "burned_" + encodedData.substring(0, 15);
                             if (localStorage.getItem(burnKey)) {
-                                document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
-                                document.getElementById('viewbox').classList.add('active');
-                                document.getElementById('codeDisplay').textContent = "⚠️ عذراً، تم حرق هذا الرابط وتدميره نهائياً بعد أول قراءة ولن يعمل مرة أخرى!";
-
-                                document.getElementById('fixedCopyBtn').disabled = true;
-                                document.getElementById('fixedCopyBtn').classList.add('disabled');
-                                document.getElementById('fixedLinkBtn').disabled = true;
-                                document.getElementById('fixedLinkBtn').classList.add('disabled');
+                                markAsBurnedUI();
                                 throw new Error("Burned");
                             }
                             localStorage.setItem(burnKey, "true");
                         }
 
                         if (securePassHash) {
+                            stopLoadingScreen();
                             document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
                             document.getElementById('passwordbox').classList.add('active');
                         } else {
                             showContent(globalDecodedText);
                         }
                     } catch (e) {
+                        stopLoadingScreen();
                         if (e.message !== "Burned") {
                             document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
                             document.getElementById('mainbox').classList.add('active');
@@ -531,6 +762,7 @@
                         }
                     }
                 } else {
+                    stopLoadingScreen();
                     document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
                     document.getElementById('mainbox').classList.add('active');
                     showToast("عذراً، فشل في قراءة بيانات الرابط!", true);
@@ -566,28 +798,70 @@
             }
         }
 
+        // عرض ذكي يستحمل أقصى حجم ممكن من النصوص ويحافظ على ظهور النص والتلوين مثل القديم
         function showContent(text) {
             document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
             document.getElementById('viewbox').classList.add('active');
             const codeElement = document.getElementById('codeDisplay');
-            codeElement.textContent = text;
-            detectAndHighlight(text, codeElement);
+            const safeText = typeof text === "string" ? text : String(text || "");
+            codeElement.textContent = safeText;
+            detectAndHighlight(safeText, codeElement);
+            setTimeout(() => {
+                stopLoadingScreen();
+            }, 350);
+        }
+
+        function detectLanguageSmart(text) {
+            const sample = text.length > 20000 ? text.slice(0, 20000) : text;
+            const trimmed = sample.trim();
+
+            if (/^\s*<(!DOCTYPE|html|head|body|div|script|style|section|header|footer|a|p|span|button)\b/i.test(sample) || /<\/[a-z0-9-]+>\s*$/i.test(sample.slice(-200))) {
+                return 'markup';
+            }
+            if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+                return 'json';
+            }
+            if (/\b(def |import |from .+ import |print\(|elif |async def )/m.test(sample)) {
+                return 'python';
+            }
+            if (/\b(local |function\s*\(|game\.players|game:getservice|end\b|task\.wait|script\.parent|workspace|replicatedstorage)/i.test(sample)) {
+                return 'lua';
+            }
+            if (/[a-zA-Z0-9_-]+\s*:\s*[^;{}]+;/m.test(sample) && sample.includes('{') && sample.includes('}')) {
+                return 'css';
+            }
+            if (/\b(function\s+\w*\s*\(|const |let |var |console\.log|=>|import .+ from|document\.|window\.)/m.test(sample)) {
+                return 'javascript';
+            }
+            return 'javascript';
         }
 
         function detectAndHighlight(text, element) {
-            let detectedLang = 'none';
-            const lower = text.toLowerCase();
-            if (lower.includes('def ') || lower.includes('import ') || lower.includes('print(')) detectedLang = 'python';
-            else if (lower.includes('function') || lower.includes('const ') || lower.includes('console.log')) detectedLang = 'javascript';
-            else if (lower.includes('local ') || lower.includes('end') || lower.includes('game.players')) detectedLang = 'lua';
-            else if (text.trim().startsWith('<') && text.trim().endsWith('>')) detectedLang = 'markup';
-            else if (text.trim().startsWith('{') || text.trim().startsWith('[')) detectedLang = 'json';
+            const safeText = typeof text === "string" ? text : "";
+            element.textContent = safeText;
+            const lineCount = countLinesFast(safeText);
 
-            element.className = "language-" + detectedLang;
-            Prism.highlightElement(element);
+            // حماية للأحجام الضخمة جداً حتى لا يعلق المتصفح
+            if (safeText.length > 120000 || lineCount > 5000) {
+                element.className = "language-javascript";
+                return;
+            }
+
+            try {
+                const detectedLang = detectLanguageSmart(safeText);
+                element.className = "language-" + detectedLang;
+                if (window.Prism && Prism.languages && Prism.languages[detectedLang] && typeof Prism.highlight === "function") {
+                    element.innerHTML = Prism.highlight(safeText, Prism.languages[detectedLang], detectedLang);
+                } else if (window.Prism && typeof Prism.highlightElement === "function") {
+                    Prism.highlightElement(element);
+                }
+            } catch (_) {
+                element.className = "language-javascript";
+                element.textContent = safeText;
+            }
         }
 
-        function generatelink() {
+        async function generatelink() {
             if (isSpamming("generatelink", 1500)) return;
 
             const text = document.getElementById('userInput').value;
@@ -604,20 +878,50 @@
                 return;
             }
 
-            // لا نضع كلمة المرور الخام أبداً بل نحفظ بصمتها المشفرة فقط
+            if (!isDatabaseConfigured()) {
+                showToast("أضف رابط قاعدة البيانات FIREBASE_CONFIG أولاً لتوليد روابط قصيرة!", true);
+                return;
+            }
+
             const payload = { t: text, b: burn };
-            if (pass) {
-                payload.ph = hashPassword(pass);
+            const passHash = pass ? hashPassword(pass) : "";
+            if (passHash) {
+                payload.ph = passHash;
             }
 
             const encoded = safeEncode(JSON.stringify(payload));
             if (!encoded) {
-                showToast("النص طويل جداً أو حدث خطأ أثناء التشفير!", true);
+                showToast("حدث خطأ أثناء ضغط النص!", true);
                 return;
             }
 
-            const fullLink = window.location.origin + window.location.pathname + '?data=' + encodeURIComponent(encoded);
-            window.location.href = fullLink;
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.disabled = true;
+            generateBtn.classList.add('disabled');
+            startLoadingScreen();
+
+            try {
+                const shortId = generateShortId(7);
+                await dbPut(`pastes/${shortId}`, {
+                    blob: encoded,
+                    ph: passHash,
+                    burn: burn,
+                    burned: false,
+                    views: 0,
+                    visitors: [],
+                    createdAt: Date.now()
+                });
+
+                const shortLink = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(shortId);
+                setTimeout(() => {
+                    window.location.href = shortLink;
+                }, 1000);
+            } catch (_) {
+                stopLoadingScreen();
+                generateBtn.disabled = false;
+                generateBtn.classList.remove('disabled');
+                showToast("فشل حفظ النص في قاعدة البيانات!", true);
+            }
         }
 
         function copyMainText() {
