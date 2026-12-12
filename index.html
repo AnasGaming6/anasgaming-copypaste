@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>أنس جيمينج - النظام الاحترافي المتقدم</title>
+    <title>أنس جيمينج - مشاركة الأكواد</title>
     <!-- استدعاء مكتبة تلوين الأكواد Prism.js -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css" rel="stylesheet">
     <!-- استدعاء مكتبة الضغط لاستيعاب آلاف النصوص -->
@@ -105,7 +105,7 @@
 
     <div id="loadingOverlay" class="loading-overlay">
         <div class="gradient-spinner"></div>
-        <div id="loadingText" class="loading-text">جاري الإنتظار</div>
+        <div id="loadingText" class="loading-text">يرجى الانتظار</div>
     </div>
 
     <div id="toast" class="toast">تم بنجاح!</div>
@@ -203,17 +203,17 @@
         </header>
 
         <div class="code-view-container">
-            <pre><code id="codeDisplay" class="language-javascript">جار تحميل المحتوى...</code></pre>
+            <pre><code id="codeDisplay" class="language-javascript">لا يوجد محتوى تم فتحه خلال الجلسة</code></pre>
         </div>
 
         <div class="fixed-copy-bar">
             <!-- زر نسخ النص -->
-            <button id="fixedCopyBtn" class="fixed-copy-btn" onclick="copyMainText()">
+            <button id="fixedCopyBtn" class="fixed-copy-btn disabled" disabled onclick="copyMainText()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                 نسخ النص
             </button>
             <!-- زر نسخ الرابط -->
-            <button id="fixedLinkBtn" class="fixed-copy-btn fixed-link-btn" onclick="copyPageLink()">
+            <button id="fixedLinkBtn" class="fixed-copy-btn fixed-link-btn disabled" disabled onclick="copyPageLink()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
                 نسخ الرابط
             </button>
@@ -254,10 +254,10 @@
             const overlay = document.getElementById('loadingOverlay');
             const textEl = document.getElementById('loadingText');
             const frames = [
-                "جاري الإنتظار",
-                "جاري الإنتظار.",
-                "جاري الإنتظار..",
-                "جاري الإنتظار..."
+                "يرجى الانتظار",
+                "يرجى الانتظار.",
+                "يرجى الانتظار..",
+                "يرجى الانتظار..."
             ];
             loadingDotStep = 0;
             textEl.textContent = frames[0];
@@ -806,6 +806,10 @@
             const safeText = typeof text === "string" ? text : String(text || "");
             codeElement.textContent = safeText;
             detectAndHighlight(safeText, codeElement);
+            document.getElementById('fixedCopyBtn').disabled = false;
+            document.getElementById('fixedCopyBtn').classList.remove('disabled');
+            document.getElementById('fixedLinkBtn').disabled = false;
+            document.getElementById('fixedLinkBtn').classList.remove('disabled');
             setTimeout(() => {
                 stopLoadingScreen();
             }, 350);
